@@ -3,13 +3,47 @@ package hospital.pharmacy;
 import hospital.Entity;
 
 public class Medication extends Entity {
-    static String id="MED_001";
-    String name;
-    String	category;
-    Double unitPrice;
-    boolean active;
-    public Medication()
-    {
-        super("MED_001");
+    private static final long serialVersionUID = 1L;
+
+    /** Prefix used by FileMedicationRepository.generateId() -> MED-0001, MED-0002 ... */
+    public static final String ID_PREFIX = "MED";
+
+    private String name;
+    private String category;
+    private double unitPrice;
+    private boolean active = true;
+
+    public Medication(String id, String name, String category, double unitPrice) {
+        super(id);
+        this.name = validateText(name, "Medication name");
+        this.category = validateText(category, "Category");
+        this.unitPrice = validatePrice(unitPrice);
+    }
+
+    public String getName() { return name; }
+    public String getCategory() { return category; }
+    public double getUnitPrice() { return unitPrice; }
+    public boolean isActive() { return active; }
+
+    public void setName(String name) { this.name = validateText(name, "Medication name"); }
+    public void setCategory(String category) { this.category = validateText(category, "Category"); }
+    public void setUnitPrice(double unitPrice) { this.unitPrice = validatePrice(unitPrice); }
+    public void deactivate() { this.active = false; }
+    public void activate() { this.active = true; }
+
+    private static String validateText(String text, String label) {
+        String clean = text == null ? "" : text.trim().replaceAll("\\s+", " ");
+        if (clean.isEmpty() || clean.length() > 60) {
+            throw new IllegalArgumentException(label + " must be 1 to 60 characters.");
+        }
+        return clean;
+    }
+
+    private static double validatePrice(double price) {
+        if (Double.isNaN(price) || price < 0) {
+            throw new IllegalArgumentException("Unit price cannot be negative.");
+        }
+        return price;
     }
 }
+
