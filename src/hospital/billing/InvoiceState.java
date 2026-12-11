@@ -1,5 +1,4 @@
 package hospital.billing;
-
 import java.io.Serializable;
 
 /** Saved inside Invoice, so it must be Serializable (its subclasses inherit that). */

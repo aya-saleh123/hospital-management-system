@@ -1,5 +1,4 @@
 package hospital.pharmacy;
-
 import java.io.Serializable;
 
 public class InventoryItem implements Serializable {
