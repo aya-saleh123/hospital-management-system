@@ -1,19 +1,19 @@
 package Backend.hospital;
 
 public class Department extends Entity{
-    private String name;
+    private String departmentName;
 
-    public Department(String id, String name) {
+    public Department(String id, String departmentName) {
         super(id);
-        this.name = validateName(name);
+        this.departmentName = validateName(departmentName);
     }
 
-    public String getName() { return name; }
+    public String getName() { return departmentName; }
 
-    public void setName(String name) { this.name = validateName(name); }
+    public void setName(String name) { this.departmentName = validateName(departmentName); }
 
-    private static String validateName(String name) {
-        String clean = name == null ? "" : name.trim().replaceAll("\\s+", " ");
+    private static String validateName(String departmentName) {
+        String clean = departmentName == null ? "" : departmentName.trim().replaceAll("\\s+", " ");
 
         if (clean.length() < 2 || clean.length() > 50
                 || !clean.matches("[\\p{L}\\p{M}]+( [\\p{L}\\p{M}]+)*")) {
