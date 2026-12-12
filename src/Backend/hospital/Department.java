@@ -1,4 +1,4 @@
-package hospital;
+package Backend.hospital;
 
 public class Department extends Entity{
     private String name;

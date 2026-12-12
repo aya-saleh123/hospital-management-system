@@ -1,5 +1,5 @@
 package filehandling;
-import hospital.Entity;
+import Backend.hospital.Entity;
 import java.util.List;
 import java.util.Optional;
 /** The contract. Services depend on THIS, never on a file class. */

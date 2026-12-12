@@ -1,6 +1,6 @@
-package hospital.pharmacy;
+package Backend.pharmacy;
 
-import hospital.Entity;
+import Backend.hospital.Entity;
 
 import java.time.LocalDateTime;
 

@@ -1,6 +1,6 @@
 package filehandling;
 
-import hospital.pharmacy.Medication;
+import Backend.pharmacy.Medication;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;

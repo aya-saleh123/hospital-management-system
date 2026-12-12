@@ -1,6 +1,6 @@
-package hospital.billing;
+package Backend.billing;
 
-import hospital.Entity;
+import Backend.hospital.Entity;
 
 public class Invoice extends Entity {
     private static final long serialVersionUID = 1L;

@@ -1,6 +1,6 @@
 package filehandling;
 
-import hospital.billing.Invoice;
+import Backend.billing.Invoice;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;

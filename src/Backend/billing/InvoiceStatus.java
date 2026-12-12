@@ -1,4 +1,4 @@
-package hospital.billing;
+package Backend.billing;
 
 public enum InvoiceStatus {
     UNPAID, PARTIALLY_PAID,PAID

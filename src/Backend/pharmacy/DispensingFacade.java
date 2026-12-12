@@ -1,4 +1,4 @@
-package hospital.pharmacy;
+package Backend.pharmacy;
 
 public class DispensingFacade {
 }

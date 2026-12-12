@@ -1,4 +1,4 @@
-package hospital;
+package Backend.hospital;
 
 import java.time.LocalDate;
 
@@ -6,7 +6,7 @@ public class Patient extends Person {
     private String address;
     private String emergencyContact;
     private LocalDate dateOfBirth;
-    private final boolean active;
+    private boolean active;
 
     private Patient(String id, String name, String phone, String address,
                     String emergencyContact, LocalDate dateOfBirth, boolean active) {
@@ -22,21 +22,22 @@ public class Patient extends Person {
     public LocalDate getDateOfBirth() { return dateOfBirth; }
     public boolean isActive() { return active; }
 
-    public void setAddress(String address) {
-        this.address = validateAddress(address);
+    public void setAddress(String address) { this.address = validateAddress(address); }
+    public void setEmergencyContact(String contact) { this.emergencyContact = validatePhone(contact); }
+    public void setDateOfBirth(LocalDate date) { this.dateOfBirth = validateDateOfBirth(date); }
+
+    public void activate() {
+        if (active) throw new IllegalStateException("Patient is already active.");
+        active = true;
     }
 
-    public void setEmergencyContact(String emergencyContact) {
-        this.emergencyContact = validatePhone(emergencyContact);
-    }
-
-    public void setDateOfBirth(LocalDate dateOfBirth) {
-        this.dateOfBirth = validateDateOfBirth(dateOfBirth);
+    public void deactivate() {
+        if (!active) throw new IllegalStateException("Patient is already inactive.");
+        active = false;
     }
 
     private static String validateAddress(String address) {
         String clean = address == null ? "" : address.trim().replaceAll("\\s+", " ");
-
         if (clean.length() < 5 || clean.length() > 100) {
             throw new IllegalArgumentException("Address must be 5 to 100 characters.");
         }
@@ -48,19 +49,15 @@ public class Patient extends Person {
 
     private static LocalDate validateDateOfBirth(LocalDate date) {
         LocalDate today = LocalDate.now();
-
         if (date == null || date.isAfter(today) || date.isBefore(today.minusYears(130))) {
             throw new IllegalArgumentException("Date of birth is invalid.");
         }
         return date;
     }
 
+    // Builder(creationaaaaaaaaaaaaaaal)
     public static class Builder {
-        private String id;
-        private String name;
-        private String phone;
-        private String address;
-        private String emergencyContact;
+        private String id, name, phone, address, emergencyContact;
         private LocalDate dateOfBirth;
         private boolean active = true;
 
@@ -73,8 +70,7 @@ public class Patient extends Person {
         public Builder active(boolean active) { this.active = active; return this; }
 
         public Patient build() {
-            return new Patient(id, name, phone, address,
-                    emergencyContact, dateOfBirth, active);
+            return new Patient(id, name, phone, address, emergencyContact, dateOfBirth, active);
         }
     }
 }

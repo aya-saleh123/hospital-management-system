@@ -1,4 +1,4 @@
-package hospital;
+package Backend.hospital;
 
 public abstract class Person extends Entity{
     private  String name,phone;

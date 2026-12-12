@@ -1,6 +1,6 @@
-package hospital.pharmacy;
+package Backend.pharmacy;
 
-import hospital.Entity;
+import Backend.hospital.Entity;
 
 public class Medication extends Entity {
     private static final long serialVersionUID = 1L;

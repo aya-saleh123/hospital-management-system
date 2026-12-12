@@ -1,5 +1,5 @@
 package filehandling;
-import hospital.Entity;
+import Backend.hospital.Entity;
 import java.io.*;
 import java.nio.file.*;
 import java.util.*;
@@ -10,7 +10,7 @@ import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
 /**
  * The ONE class in the whole project that knows how to read/write files.
- * Every entity gets a child class (see hospital.data.impl) that only says
+ * Every entity gets a child class (see Backend.Backend.hospital.data.impl) that only says
  * WHICH file and adds entity-specific searches.
  */
 public abstract class FileRepository<T extends Entity> implements Repository<T> {
