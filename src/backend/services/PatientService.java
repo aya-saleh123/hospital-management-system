@@ -27,7 +27,7 @@ public class PatientService {
         this.notifier = notifier;
     }
 
-    // Registers a new patient. build() checks every field, so bad data never gets saved.
+
     public synchronized Patient register(Patient.Builder builder) throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
         Patient patient = builder.id(repo.generateId()).build();
@@ -37,7 +37,7 @@ public class PatientService {
     }
 
 
-    /** Applies the edit to a COPY; the stored patient only changes if every check and the save succeed. */
+
     public synchronized Patient update(String id, Consumer<Patient> edit) throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
         Patient copy = EntityCopier.copyOf(get(id));

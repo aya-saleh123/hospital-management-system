@@ -4,7 +4,6 @@ import backend.hospital.Patient;
 
 import java.util.List;
 
-/** Handles text made of digits (spaces and dashes are ignored): finds phones containing those digits. */
 public class SearchByPhone extends PatientSearchHandler {
 
     @Override

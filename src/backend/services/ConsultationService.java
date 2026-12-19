@@ -23,28 +23,12 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * The RULES of a visit (spec 4.5). The screens never contain these rules; they call this class
- * (through the proxy). It has no Swing code and no file code.
- *
- * It reuses what your friends built instead of repeating it:
- *   PatientService.get / DoctorService.requireActive   -> do the patient and the doctor exist and are active?
- *   Repository<Appointment>                            -> the appointment (the appointment module will plug in here)
- *   ChangeNotifier                                     -> tell the rest of the program something changed
- *   Snapshot                                           -> copy-on-write (see below)
- *
- * FAILURES (spec Scenario 2): it never leaves half-finished data.
- *  - Simple edits: change a COPY of the consultation and save the copy. If a rule fails or the
- *    save fails, the stored consultation is untouched.
- *  - Operations that touch several things (start, prescribe, complete): do the steps in order and,
- *    if a later save fails, undo the earlier ones (rollBack), then report the error.
- */
+
 public class ConsultationService implements ConsultationOperations {
 
-    /** One undo action; it may fail too (that is a PersistenceException as well). */
+
     private interface Undo { void run() throws PersistenceException; }
 
-    /** One change to apply to a copy of a consultation. */
     private interface Edit { void apply(Consultation copy); }
 
     private final FileConsultationRepository consultations;
@@ -68,15 +52,7 @@ public class ConsultationService implements ConsultationOperations {
         this.notifier = notifier;
     }
 
-    // ---------------- start ----------------
 
-    /**
-     * Opens the consultation of an appointment. If one is already IN_PROGRESS it is returned
-     * (the doctor closed the screen and came back). A COMPLETED one cannot be started again.
-     *
-     * Steps: save the consultation -> add it to the patient's file -> appointment becomes IN_PROGRESS.
-     * If a step fails, the earlier ones are undone.
-     */
     @Override
     public synchronized Consultation start(String appointmentId, String doctorId) throws PersistenceException {
         Appointment appointment = appointments.findById(appointmentId)
@@ -93,7 +69,7 @@ public class ConsultationService implements ConsultationOperations {
 
         for (Consultation existing : consultations.findByAppointment(appointmentId)) {
             if (existing.getStatus() == ConsultationStatus.IN_PROGRESS) {
-                return existing;                                           // resume
+                return existing;
             }
             if (existing.getStatus() == ConsultationStatus.COMPLETED) {
                 throw new InvalidOperationException("This appointment already has a completed consultation.");
@@ -109,19 +85,19 @@ public class ConsultationService implements ConsultationOperations {
         Consultation created = new Consultation(consultations.generateId(), appointmentId,
                 patient.getId(), doctorId);
 
-        consultations.save(created);                                       // step 1
+        consultations.save(created);
         MedicalRecord recordBefore;
         try {
-            recordBefore = records.addVisit(patient.getId(), created.getId());    // step 2
+            recordBefore = records.addVisit(patient.getId(), created.getId());
         } catch (PersistenceException e) {
             throw rollBack(e, () -> consultations.delete(created.getId()));
         }
-        if (mustMoveAppointment) {                                         // step 3
+        if (mustMoveAppointment) {
             try {
                 appointment.inProgressAppointment();
                 appointments.save(appointment);
             } catch (PersistenceException e) {
-                appointment.setState(new StateCheckedIn());                // put the state back in memory
+                appointment.setState(new StateCheckedIn());
                 throw rollBack(e,
                         () -> records.undoVisit(patient.getId(), recordBefore),
                         () -> consultations.delete(created.getId()));
@@ -136,7 +112,6 @@ public class ConsultationService implements ConsultationOperations {
         return find(consultationId);
     }
 
-    // ---------------- editing the visit ----------------
 
     @Override
     public synchronized Consultation saveSymptoms(String consultationId, String symptoms)
@@ -161,9 +136,6 @@ public class ConsultationService implements ConsultationOperations {
         return change(consultationId, c -> c.recordNotes(notes));
     }
 
-    // ---------------- tests ----------------
-
-    /** The factory decides which kind of test to build; this class never writes "new LabTest". */
     @Override
     public synchronized MedicalTest requestTest(String consultationId, TestType type, String name)
             throws PersistenceException {
@@ -180,20 +152,12 @@ public class ConsultationService implements ConsultationOperations {
         return change(consultationId, c -> c.cancelTest(testId));
     }
 
-    /** Allowed even after the visit is completed (results arrive later); the entity decides. */
     @Override
     public synchronized Consultation recordTestResult(String consultationId, String testId, String result)
             throws PersistenceException {
         return change(consultationId, c -> c.recordTestResult(testId, result));
     }
 
-    // ---------------- prescription ----------------
-
-    /**
-     * Steps: check the visit is open and has no prescription -> PrescriptionService validates and
-     * saves it -> link it to the consultation. If linking fails, the prescription is deleted.
-     * From then on only the pharmacy's DispensingFacade changes the prescription.
-     */
     @Override
     public synchronized Prescription prescribe(String consultationId, List<PrescriptionService.ItemRequest> items)
             throws PersistenceException {
@@ -220,13 +184,6 @@ public class ConsultationService implements ConsultationOperations {
         return prescription;
     }
 
-    // ---------------- end of the visit ----------------
-
-    /**
-     * A diagnosis is required. Steps: save the consultation as COMPLETED -> appointment becomes
-     * COMPLETED. If the appointment cannot be saved, the consultation goes back to IN_PROGRESS.
-     * The announced Consultation carries what billing needs (doctor, patient, tests total, prescription).
-     */
     @Override
     public synchronized Consultation complete(String consultationId) throws PersistenceException {
         Consultation original = find(consultationId);
@@ -238,7 +195,7 @@ public class ConsultationService implements ConsultationOperations {
         }
 
         Consultation copy = Snapshot.of(original);
-        copy.complete();                                                           // diagnosis + status rules
+        copy.complete();
 
         consultations.save(copy);
         try {
@@ -252,13 +209,12 @@ public class ConsultationService implements ConsultationOperations {
         return copy;
     }
 
-    /** The appointment is left as it is, so the doctor can start a new consultation for it. */
+
     @Override
     public synchronized Consultation cancel(String consultationId) throws PersistenceException {
         return change(consultationId, Consultation::cancel);
     }
 
-    // ---------------- reading ----------------
 
     @Override
     public List<Consultation> getHistory(String patientId) {
@@ -283,23 +239,21 @@ public class ConsultationService implements ConsultationOperations {
                 .count();
     }
 
-    // ---------------- helpers ----------------
 
     private Consultation find(String consultationId) {
         return consultations.findById(consultationId)
                 .orElseThrow(() -> new NotFoundException("Consultation not found."));
     }
 
-    /** Copy-on-write: apply the edit to a COPY, save the copy, announce. The original is never half-changed. */
     private Consultation change(String consultationId, Edit edit) throws PersistenceException {
         Consultation copy = Snapshot.of(find(consultationId));
-        edit.apply(copy);                  // rules are checked here; nothing is saved yet
+        edit.apply(copy);
         consultations.save(copy);
         notifier.announce(copy);
         return copy;
     }
 
-    /** Runs the undo steps in order. If one fails too, say so clearly instead of hiding it. */
+
     private PersistenceException rollBack(PersistenceException failure, Undo... steps) {
         for (Undo step : steps) {
             try {

@@ -39,11 +39,6 @@ public class DoctorService {
         return doctor;
     }
 
-    /**
-     * Creates the professional profile used by public doctor self-registration.
-     * This method deliberately creates only the doctor record; UserService links it
-     * to the credentials and rolls it back if account persistence fails.
-     */
     synchronized Doctor registerOwnProfile(String name, String phone, String departmentId,
                                                    String specialty, double fee, int minutes)
             throws PersistenceException {
@@ -55,7 +50,6 @@ public class DoctorService {
         return doctor;
     }
 
-    /** Applies the edit to a COPY; the stored doctor only changes if every check and the save succeed. */
     public synchronized Doctor update(String id, Consumer<Doctor> edit) throws PersistenceException {
         access.requireRole(Role.ADMINISTRATOR);
         Doctor copy = EntityCopier.copyOf(get(id));
@@ -90,8 +84,6 @@ public class DoctorService {
         }
     }
 
-
-    /** Rollback hook used only when the paired doctor account could not be saved. */
     synchronized void removeUnlinkedRegistration(String id) throws PersistenceException {
         repo.delete(id);
     }

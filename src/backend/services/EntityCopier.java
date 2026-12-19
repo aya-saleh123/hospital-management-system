@@ -4,13 +4,6 @@ import backend.hospital.Entity;
 
 import java.io.*;
 
-/**
- * Makes a deep copy of an entity.
- *
- * Services change the COPY and hand it to the repository. The repository only swaps the copy in
- * after the file was saved successfully, so a failed save can never leave a half-changed object
- * in memory (Scenario 2 - "an operation fails after some processing").
- */
 public final class EntityCopier {
 
     private EntityCopier() { }

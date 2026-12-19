@@ -20,7 +20,7 @@ public class PrescriptionService {
                               int durationDays, String instructions, int quantity) { }
 
     private final FilePrescriptionRepository prescriptions;
-    private final InventoryService inventory;     // the pharmacy's catalog: "does this medication exist?"
+    private final InventoryService inventory;
     private final Access access;
 
     public PrescriptionService(FilePrescriptionRepository prescriptions, InventoryService inventory,
@@ -60,11 +60,10 @@ public class PrescriptionService {
             if (line == null) {
                 throw new ValidationException("A prescription line is missing.");
             }
-            Medication medication = inventory.getMedication(line.medicationId());   // NotFoundException if unknown
+            Medication medication = inventory.getMedication(line.medicationId());
             if (!medication.isActive()) {
                 throw new InvalidOperationException(medication.getName() + " is inactive and cannot be prescribed.");
             }
-            // the entity checks dosage, quantity, duplicates, the 20-item limit ...
             prescription.addItem(line.medicationId(), line.dosage(), line.frequency(),
                     line.durationDays(), line.instructions(), line.quantity());
         }

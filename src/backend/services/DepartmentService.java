@@ -33,7 +33,6 @@ public class DepartmentService {
         save(copy);
     }
 
-    // Called once when the program starts, so nobody needs to be logged in
     public synchronized void addSampleDepartmentsIfEmpty() throws PersistenceException {
         if (!repo.findAll().isEmpty()) {
             return;

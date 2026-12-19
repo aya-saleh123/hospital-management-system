@@ -27,8 +27,6 @@ public class UserService {
         access.requireRole(Role.ADMINISTRATOR);
         return addUser(username, password, role);
     }
-
-    /** Gives a login to a doctor profile that was added without one. */
     public synchronized User createDoctorLogin(String doctorId, String username, String password,
                                                DoctorService doctorService) throws PersistenceException {
         access.requireRole(Role.ADMINISTRATOR);
@@ -48,7 +46,7 @@ public class UserService {
         return repo.findAll().stream().anyMatch(u -> doctorId.equals(u.getDoctorId()));
     }
 
-    /** Public registration is intentionally restricted to the DOCTOR role. */
+
     public synchronized User registerDoctorAccount(String username, String password,
             String name, String phone, String departmentId, String specialty,
             double fee, int minutes, DoctorService doctorService) throws PersistenceException {
@@ -67,7 +65,7 @@ public class UserService {
         }
     }
 
-    // Called once when the program starts, so there is always someone who can log in
+
     public synchronized void createDefaultAdminIfMissing() throws PersistenceException {
         if (repo.findAll().stream().noneMatch(user -> user.getRole() == Role.ADMINISTRATOR)) {
             addUser("admin", "admin123", Role.ADMINISTRATOR);
@@ -83,7 +81,6 @@ public class UserService {
         return found != null;
     }
 
-    /** Accounts from older data files: hash the password at the first login. If saving fails, try next time. */
     private synchronized User upgradePassword(User user) {
         User copy = EntityCopier.copyOf(user);
         copy.protectPassword();

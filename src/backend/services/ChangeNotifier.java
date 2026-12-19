@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class ChangeNotifier {
-        // Observer pattern: the screens subscribe here and refresh when something is saved.
+
         public interface Listener {
             void onChange(Entity changed);
         }

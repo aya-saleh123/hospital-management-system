@@ -11,11 +11,7 @@ import java.util.function.Predicate;
 import static java.nio.file.StandardCopyOption.ATOMIC_MOVE;
 import static java.nio.file.StandardCopyOption.REPLACE_EXISTING;
 
-/**
- * The ONE class in the whole project that knows how to read/write files.
- * Every entity gets a child class (see Backend.Backend.hospital.data.impl) that only says
- * WHICH file and adds entity-specific searches.
- */
+
 public abstract class FileRepository<T extends Entity> implements Repository<T> {
 
     private final Path file;
@@ -27,7 +23,7 @@ public abstract class FileRepository<T extends Entity> implements Repository<T> 
         load();                                   // read the file once at startup
     }
 
-    // ---------- public API (from Repository) ----------
+
 
     @Override
     public void save(T entity) throws PersistenceException {
@@ -38,7 +34,7 @@ public abstract class FileRepository<T extends Entity> implements Repository<T> 
             cache.put(entity.getId(), entity);
             try {
                 persist();
-            } catch (PersistenceException e) {    // saving failed -> undo in memory
+            } catch (PersistenceException e) {
                 cache.clear();
                 cache.putAll(backup);
                 throw e;
@@ -78,16 +74,14 @@ public abstract class FileRepository<T extends Entity> implements Repository<T> 
         }
     }
 
-    // ---------- helpers for the child classes ----------
 
-    /** Child repositories build their own searches on top of this. */
     protected List<T> query(Predicate<T> filter) {
         lock.readLock().lock();
         try { return cache.values().stream().filter(filter).toList(); }
         finally { lock.readLock().unlock(); }
     }
 
-    /** Next id like INV-0001, INV-0002 ... based on what is already stored. */
+
     protected String nextId(String prefix) {
         lock.readLock().lock();
         try {

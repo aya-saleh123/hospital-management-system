@@ -7,7 +7,6 @@ import java.util.List;
 public abstract class PatientSearchHandler {
         private PatientSearchHandler next;
 
-        // Chain of Responsibility: the first handler that understands the text answers.
         public PatientSearchHandler setNext(PatientSearchHandler next) {
             this.next = next;
             return next;

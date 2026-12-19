@@ -1,5 +1,4 @@
 package backend.services;
-
 import backend.consultation.Consultation;
 import backend.consultation.MedicalTest;
 import backend.consultation.Prescription;
@@ -11,17 +10,6 @@ import exceptions.PersistenceException;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * /////////////////STRUCTURAL PATTERN: Protection Proxy.///////////////
- *
- * It looks exactly like ConsultationService (same interface) and stands in front of it.
- * Every method does two things: 1) ask Access whether the logged-in user may do it,
- * 2) if yes, pass the call to the real service.
- *
- * Problem it solves: without it, either every service method repeats a role check (and one gets
- * forgotten), or the GUI does the checking (and can be bypassed). Here the rule is written once,
- * and ConsultationService stays only about consultations (single responsibility).
- */
 public class SecuredConsultationService implements ConsultationOperations {
     private final ConsultationOperations real;
     private final Access access;
