@@ -1,6 +1,5 @@
 package backend.pharmacy;
 
-/** One line of the Pharmacy & Inventory table: the catalog entry + its stock, joined for the GUI. */
 public record InventoryRow(Medication medication, InventoryItem stock) {
 
     public String medicationId() { return medication.getId(); }

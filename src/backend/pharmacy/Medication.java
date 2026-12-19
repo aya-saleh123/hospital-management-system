@@ -6,7 +6,6 @@ import exceptions.ValidationException;
 public class Medication extends Entity {
     private static final long serialVersionUID = 1L;
 
-    /** Prefix used by FileMedicationRepository.generateId() -> MED-0001, MED-0002 ... */
     public static final String ID_PREFIX = "MED";
 
     private String name;
@@ -26,7 +25,6 @@ public class Medication extends Entity {
     public double getUnitPrice() { return unitPrice; }
     public boolean isActive() { return active; }
 
-    /** Edit everything at once: all three values are checked first, then assigned. */
     public void update(String name, String category, double unitPrice) {
         String cleanName = validateText(name, "Medication name");
         String cleanCategory = validateText(category, "Category");

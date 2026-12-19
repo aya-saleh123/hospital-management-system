@@ -4,31 +4,20 @@ import backend.hospital.Validations;
 import exceptions.ValidationException;
 import java.time.LocalDateTime;
 
-/**
- * One dispensing EVENT for one prescription item (immutable audit trail).
- * Rules: requestedQty = what was still owed on the item at that moment;
- *        dispensedQty = what the pharmacist actually handed over in THIS event.
- *   FULL     -> dispensed == requested   (this event finished the item)
- *   PARTIAL  -> 0 < dispensed < requested
- *   REJECTED -> dispensed == 0, and a reason is required
- * The sum of dispensedQty over an item's records equals PrescriptionItem.getDispensedQty().
- * unitPrice is copied here so a later price change never alters an old invoice.
- */
 public class DispensingRecord extends Entity {
     private static final long serialVersionUID = 1L;
 
-    /** Prefix used by FileDispensingRepository.generateId() -> DSP-0001, DSP-0002 ... */
     public static final String ID_PREFIX = "DSP";
 
-    private final String prescriptionId;       // what was asked for (from the prescription module)
+    private final String prescriptionId;
     private final String prescriptionItemId;
     private final String medicationId;
     private final int requestedQty;
     private final int dispensedQty;
     private final DispenseStatus status;
-    private final RejectionReason reason;      // required for REJECTED, optional for PARTIAL, else null
+    private final RejectionReason reason;
     private final String pharmacistId;
-    private final double unitPrice;            // price at the moment of dispensing
+    private final double unitPrice;
     private final LocalDateTime dispensedAt = LocalDateTime.now();
 
     public DispensingRecord(String id, String prescriptionId, String prescriptionItemId,
@@ -67,7 +56,6 @@ public class DispensingRecord extends Entity {
         this.unitPrice = unitPrice;
     }
 
-    /** What billing charges for this event: dispensed units x price at that time (0 if rejected). */
     public double getLineTotal() { return dispensedQty * unitPrice; }
 
     public String getPrescriptionId() { return prescriptionId; }

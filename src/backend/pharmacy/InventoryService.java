@@ -14,12 +14,7 @@ import filehandling.FileMedicationRepository;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Medication catalog + stock levels (the "Pharmacy & Inventory" screen).
- * Dispensing is NOT here - that is DispensingFacade (single responsibility).
- * Same style as DoctorService/PatientService: repositories + Access + ChangeNotifier,
- * synchronized writes, role check first, check the input, change, save, announce.
- */
+
 public class InventoryService {
     private final FileMedicationRepository medications;
     private final FileInventoryRepository stock;
@@ -34,7 +29,7 @@ public class InventoryService {
         this.notifier = notifier;
     }
 
-    // ---------------- catalog + stock management (pharmacist / admin) ----------------
+
 
     public synchronized Medication addMedication(String name, String category, double unitPrice,
                                                  int quantity, int reorderLevel)
@@ -43,13 +38,12 @@ public class InventoryService {
         return create(name, category, unitPrice, quantity, reorderLevel);
     }
 
-    /** Edit name / category / price. */
     public synchronized Medication updateMedication(String id, String name, String category, double unitPrice)
             throws PersistenceException {
         access.requireRole(Role.PHARMACIST, Role.ADMINISTRATOR);
         Medication medication = getMedication(id);
         checkNameNotUsed(id, name);
-        medication.update(name, category, unitPrice);     // checks all values before changing anything
+        medication.update(name, category, unitPrice);
         save(medication);
         return medication;
     }
@@ -78,7 +72,6 @@ public class InventoryService {
         }
     }
 
-    /** "+ Add Stock" button. */
     public synchronized InventoryItem addStock(String medicationId, int quantity) throws PersistenceException {
         access.requireRole(Role.PHARMACIST, Role.ADMINISTRATOR);
         InventoryItem item = getStock(medicationId);
@@ -97,7 +90,6 @@ public class InventoryService {
         return item;
     }
 
-    // ---------------- reading (any logged-in user, e.g. a doctor checking before prescribing) ----------------
 
     public Medication getMedication(String id) {
         access.requireLogin();
@@ -110,7 +102,7 @@ public class InventoryService {
                 .orElseThrow(() -> new NotFoundException("No stock record for this medication."));
     }
 
-    /** Table rows, optionally filtered by a name search, sorted by name. */
+
     public List<InventoryRow> list(String searchText) {
         access.requireLogin();
         return medications.findByName(searchText).stream()
@@ -119,19 +111,16 @@ public class InventoryService {
                 .toList();
     }
 
-    /** Dashboard "low-stock medication": active medications that are low or out of stock. */
     public List<InventoryRow> getLowStock() {
         return list("").stream()
                 .filter(r -> r.medication().isActive() && r.status() != StockStatus.IN_STOCK)
                 .toList();
     }
 
-    /** "Do we have enough?" - lets the GUI show availability before dispensing. */
     public StockCheck checkAvailability(String medicationId, int quantity) {
         return new StockCheck(medicationId, quantity, getStock(medicationId).getQuantity());
     }
 
-    // ---------------- used only by DispensingFacade (package-private on purpose) ----------------
 
     Medication requireActive(String medicationId) {
         Medication medication = getMedication(medicationId);
@@ -141,16 +130,12 @@ public class InventoryService {
         return medication;
     }
 
-    /** Takes units out of stock after a dispensing. InventoryItem.remove() refuses to go below 0. */
     synchronized void removeStock(String medicationId, int quantity) throws PersistenceException {
         InventoryItem item = getStock(medicationId);
         item.remove(quantity);
         stock.save(item);
     }
 
-    // ---------------- startup helper ----------------
-
-    /** Called once at startup (like UserService.createDefaultAdminIfMissing) so the demo is not empty. */
     public synchronized void seedDemoMedicationsIfEmpty() throws PersistenceException {
         if (!medications.findAll().isEmpty()) {
             return;
@@ -163,7 +148,7 @@ public class InventoryService {
         create("Omeprazole 20mg", "Gastro", 18, 0, 15);
     }
 
-    // ---------------- private helpers ----------------
+
 
     private Medication create(String name, String category, double unitPrice, int quantity, int reorderLevel)
             throws PersistenceException {
@@ -171,8 +156,6 @@ public class InventoryService {
         checkNameNotUsed(medication.getId(), medication.getName());
         InventoryItem item = new InventoryItem(medication.getId(), quantity, reorderLevel);
 
-        // The stock row is saved first: a stock row without a medication is never shown (the table is
-        // built from the medications), but a medication without stock would break the table.
         stock.save(item);
         save(medication);
         notifier.announce(item);
