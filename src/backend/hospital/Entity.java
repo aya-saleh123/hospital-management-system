@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 
 import static backend.hospital.Validations.*;
 
-/** Parent of EVERY class that is saved to a file (Patient, Invoice, Appointment...). */
+
 public abstract class Entity implements Serializable {
     private static final long serialVersionUID = 1L;   // keep fixed, never change
 

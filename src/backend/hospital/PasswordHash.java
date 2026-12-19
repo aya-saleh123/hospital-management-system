@@ -1,5 +1,4 @@
 package backend.hospital;
-
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.security.GeneralSecurityException;
@@ -7,7 +6,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.Base64;
 
-/** Salted PBKDF2 password hashing. Stored text: pbkdf2$iterations$salt$hash */
+
 final class PasswordHash {
     private static final String PREFIX = "pbkdf2$";
     private static final int ITERATIONS = 100_000;

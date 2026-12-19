@@ -5,7 +5,7 @@ import exceptions.InvalidOperationException;
 import static backend.hospital.Validations.*;
 
 public class Doctor extends Person{
-    /** Fixed to the value of the first released version, so existing data files still load. */
+
     private static final long serialVersionUID = 1014001675707790823L;
 
     private String departmentId;

@@ -1,16 +1,14 @@
 package backend.hospital;
-
 import exceptions.*;
-
 import static backend.hospital.Validations.*;
 
 public class User extends Entity {
-    // Preserve compatibility with users.dat created before doctor profiles were linked.
+
     private static final long serialVersionUID = -6597543201051872932L;
     private final String username;
-    private String password;       // a PasswordHash; plain text only in files saved by older versions
+    private String password;
     private final Role role;
-    private final String doctorId; // null for non-doctor accounts and legacy accounts
+    private final String doctorId;
     private boolean active;
     public static final String ID_PREFIX = "U";
 

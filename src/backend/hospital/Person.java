@@ -3,7 +3,7 @@ import static backend.hospital.Validations.*;
 
 
 public abstract class Person extends Entity{
-    /** Fixed to the value of the first released version, so existing data files still load. */
+
     private static final long serialVersionUID = -8796316669951115997L;
 
     private String name, phone;

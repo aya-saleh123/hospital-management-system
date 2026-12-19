@@ -1,5 +1,4 @@
 package backend.appointment;
-
 import backend.hospital.Doctor;
 import backend.hospital.Patient;
 import backend.hospital.Role;
@@ -29,19 +28,6 @@ import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
-/**
- * Booking, rescheduling, cancelling and status changes of appointments.
- *
- * Rules enforced here (everything else lives in Appointment and its states):
- *  - the patient must exist and be active, the doctor must exist and be active
- *  - the time must be in the future, inside one of the doctor's working windows, and match a slot
- *  - a walk-in takes the current slot (or the next free one) of today, inside the working hours
- *  - a doctor cannot be double booked, and a patient cannot be in two places at once
- *  - only BOOKED appointments can be rescheduled
- *
- * Every change is made on a COPY of the appointment (see EntityCopier) so a failed save
- * never leaves a half-changed appointment in memory.
- */
 public class AppointmentService {
 
     private static final String BOOKED = "BOOKED";
@@ -62,7 +48,6 @@ public class AppointmentService {
         this(repo, schedules, patients, doctors, departments, access, notifier, Clock.systemDefaultZone());
     }
 
-    /** The clock can be replaced so tests can control "now". */
     public AppointmentService(FileAppointmentRepository repo, ScheduleService schedules,
                               PatientService patients, DoctorService doctors,
                               DepartmentService departments, Access access,
@@ -77,12 +62,6 @@ public class AppointmentService {
         this.clock = clock;
     }
 
-    // BOOK / RESCHEDULE / CANCEL
-
-    /**
-     * Books an appointment with a doctor, or with a department (then the first active doctor of
-     * that department who is free at that time is assigned). Give doctorId, departmentId or both.
-     */
     public synchronized Appointment book(String patientId, String doctorId, String departmentId,
                                          LocalDateTime dateTime, String reason)
             throws PersistenceException {
@@ -114,10 +93,6 @@ public class AppointmentService {
         return appointment;
     }
 
-    /**
-     * Books a patient who is here now: the slot that is running at this moment if it is free,
-     * otherwise the next free slot of today. Check the patient in afterwards (see VisitService.walkIn).
-     */
     public synchronized Appointment bookWalkIn(String patientId, String doctorId, String reason)
             throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
@@ -147,7 +122,7 @@ public class AppointmentService {
         return appointment;
     }
 
-    /** Moves a BOOKED appointment to a new time with the same doctor. */
+
     public synchronized Appointment reschedule(String appointmentId, LocalDateTime newDateTime)
             throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
@@ -177,12 +152,6 @@ public class AppointmentService {
         return change(appointmentId, Appointment::cancelAppointment);
     }
 
-    // STATUS CHANGES (used by the queue and consultation workflow)
-
-    /**
-     * Checks that an appointment can be checked in right now (BOOKED and scheduled for today).
-     * Returns the appointment. QueueService calls this before it creates a queue entry.
-     */
     public Appointment requireCanCheckIn(String appointmentId) {
         Appointment appointment = get(appointmentId);
 
@@ -196,26 +165,24 @@ public class AppointmentService {
         return appointment;
     }
 
-    /** BOOKED -> CHECKED_IN. Patients should be checked in through QueueService.checkIn so they get a token. */
+
     public synchronized Appointment checkIn(String appointmentId) throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
         requireCanCheckIn(appointmentId);
         return change(appointmentId, Appointment::checkInAppointment);
     }
 
-    /** CHECKED_IN -> IN_PROGRESS */
     public synchronized Appointment startConsultation(String appointmentId) throws PersistenceException {
         access.requireRole(Role.DOCTOR, Role.ADMINISTRATOR);
         return change(appointmentId, Appointment::inProgressAppointment);
     }
 
-    /** IN_PROGRESS -> COMPLETED */
     public synchronized Appointment complete(String appointmentId) throws PersistenceException {
         access.requireRole(Role.DOCTOR, Role.ADMINISTRATOR);
         return change(appointmentId, Appointment::completeAppointment);
     }
 
-    /** BOOKED -> NO_SHOW. Only allowed once the appointment time has started. */
+
     public synchronized Appointment markNoShow(String appointmentId) throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
         return change(appointmentId, a -> {
@@ -227,10 +194,6 @@ public class AppointmentService {
         });
     }
 
-    /**
-     * Marks every BOOKED appointment whose time has fully passed as NO_SHOW.
-     * Returns how many were changed.
-     */
     public synchronized int markMissedAppointmentsAsNoShow() throws PersistenceException {
         access.requireRole(Role.RECEPTIONIST, Role.ADMINISTRATOR);
 
@@ -245,7 +208,6 @@ public class AppointmentService {
         return missed.size();
     }
 
-    // VIEWS
 
     public Appointment get(String id) {
         access.requireLogin();
@@ -259,10 +221,6 @@ public class AppointmentService {
         return appointment;
     }
 
-    /**
-     * Flexible search used by the schedule screens. Every argument may be null (= no filter).
-     * from/to are dates, both included. status is e.g. "BOOKED". Result is ordered by time.
-     */
     public List<Appointment> find(LocalDate from, LocalDate to, String doctorId,
                                   String patientId, String status) {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
@@ -304,7 +262,6 @@ public class AppointmentService {
         return find(null, null, null, patientId, null);
     }
 
-    /** Every slot of the doctor's day, free or occupied (empty when the doctor does not work that day). */
     public List<TimeSlot> getDaySchedule(String doctorId, LocalDate date) {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
         if (access.getUser().getRole() == Role.DOCTOR) {
@@ -341,7 +298,6 @@ public class AppointmentService {
         return slots;
     }
 
-    /** Times at which at least one active doctor of the department is free (one slot per start time). */
     public List<TimeSlot> getDepartmentSlots(String departmentId, LocalDate date) {
         Map<LocalDateTime, TimeSlot> byStart = new TreeMap<>();
         for (Doctor doctor : doctors.findByDepartment(departmentId)) {
@@ -352,7 +308,6 @@ public class AppointmentService {
         return List.copyOf(byStart.values());
     }
 
-    /** Free slots that can still be booked (in the future). Empty for an inactive doctor. */
     public List<TimeSlot> getAvailableSlots(String doctorId, LocalDate date) {
         Doctor doctor = doctors.get(doctorId);
         if (!doctor.isActive()) {
@@ -365,9 +320,6 @@ public class AppointmentService {
                 .toList();
     }
 
-    // INTERNAL HELPERS
-
-    /** Copy -> change -> save -> announce. If anything fails, the stored appointment stays untouched. */
     private Appointment change(String appointmentId, Consumer<Appointment> action) throws PersistenceException {
         Appointment copy = EntityCopier.copyOf(get(appointmentId));
         action.accept(copy);
@@ -396,7 +348,7 @@ public class AppointmentService {
             return doctor;
         }
 
-        departments.get(departmentId.trim());   // NotFoundException if it does not exist
+        departments.get(departmentId.trim());
 
         List<Doctor> candidates = doctors.findByDepartment(departmentId.trim()).stream()
                 .filter(Doctor::isActive)
@@ -414,7 +366,6 @@ public class AppointmentService {
                         "No doctor in this department is available at the selected time."));
     }
 
-    /** Why this doctor cannot take an appointment at 'start', or null if the slot is fine. */
     private String doctorSlotProblem(Doctor doctor, LocalDateTime start, String ignoreAppointmentId) {
         int minutes = doctor.getAppointmentMinutes();
 
@@ -424,7 +375,7 @@ public class AppointmentService {
         }
 
         LocalTime time = start.toLocalTime();
-        // Windows do not overlap, so at most one of them can contain the time.
+
         WorkingSchedule window = windows.stream().filter(w -> w.contains(time, minutes)).findFirst().orElse(null);
 
         if (window == null) {
@@ -452,7 +403,6 @@ public class AppointmentService {
                 .collect(Collectors.joining(" and "));
     }
 
-    /** Why this patient cannot have an appointment at 'start', or null if there is no clash. */
     private String patientProblem(String patientId, LocalDateTime start, int minutes, String ignoreAppointmentId) {
         LocalDateTime end = start.plusMinutes(minutes);
         boolean clash = repo.findByPatient(patientId).stream().anyMatch(a ->

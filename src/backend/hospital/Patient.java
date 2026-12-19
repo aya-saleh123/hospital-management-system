@@ -8,7 +8,7 @@ import java.time.Period;
 import static backend.hospital.Validations.*;
 
 public class Patient extends Person {
-    /** Fixed to the value of the first released version, so existing data files still load. */
+
     private static final long serialVersionUID = 2340353089999565860L;
 
     private String address;

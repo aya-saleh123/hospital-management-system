@@ -1,8 +1,6 @@
 package backend.appointment;
-
 import backend.hospital.Entity;
 import exceptions.ValidationException;
-
 import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -81,12 +79,11 @@ public class WorkingSchedule extends Entity {
         active = false;
     }
 
-    /** true if both windows are on the same day and share some time (touching ends do not overlap). */
+
     public boolean overlaps(WorkingSchedule other) {
         return day == other.day && startTime.isBefore(other.endTime) && other.startTime.isBefore(endTime);
     }
 
-    /** true if an appointment starting at 'time' and lasting durationMinutes fits inside the working hours. */
     public boolean contains(LocalTime time, int durationMinutes) {
         if (!active || time == null || durationMinutes <= 0) {
             return false;
@@ -97,7 +94,6 @@ public class WorkingSchedule extends Entity {
         return !time.isBefore(startTime) && endSecond <= endTime.toSecondOfDay();
     }
 
-    /** Start times of all slots of this length, e.g. 09:00, 09:30, 10:00 ... Empty if inactive. */
     public List<LocalTime> slotStarts(int durationMinutes) {
         List<LocalTime> starts = new ArrayList<>();
 
@@ -116,7 +112,6 @@ public class WorkingSchedule extends Entity {
         return starts;
     }
 
-    /** true if 'time' is exactly the start of one of the slots. */
     public boolean isSlotStart(LocalTime time, int durationMinutes) {
         return time != null && slotStarts(durationMinutes).contains(time);
     }

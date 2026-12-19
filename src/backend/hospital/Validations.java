@@ -10,22 +10,21 @@ public class Validations {
         return text == null ? "" : text.trim().replaceAll("\\s+", " ");
     }
 
-    // used for: person name, specialty, department name
+
     public static String validateName(String text) {
         String clean = cleanSpaces(text);
 
         if (clean.length() < 2 || clean.length() > 50) {
             throw new ValidationException("Name must be 2 to 50 characters.");
         }
-        // Letters, with single spaces, hyphens or apostrophes between them and dots after them:
-        // "Dr. Ahmed", "O'Brien", "Anne-Marie".
+
         if (!clean.matches("[\\p{L}\\p{M}]+\\.?([ '\u2019-][\\p{L}\\p{M}]+\\.?)*")) {
             throw new ValidationException("Name may contain only letters, spaces, dots, hyphens and apostrophes.");
         }
         return clean;
     }
 
-    // used for: phone and emergency contact (exactly 11 digits)
+
     public static String validatePhone(String text) {
         String clean = text == null ? "" : text.replaceAll("[\\s-]", "");
 
@@ -86,7 +85,7 @@ public class Validations {
         return minutes;
     }
 
-    // 3 to 20 characters: letters, digits or underscore
+
     public static String validateUsername(String text) {
         String clean = text == null ? "" : text.trim();
 

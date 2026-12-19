@@ -1,17 +1,15 @@
 package backend.consultation;
-
 import exceptions.ValidationException;
-
 import java.io.Serializable;
 
 public final class VitalSigns implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    public static final int MIN_SYSTOLIC = 50,  MAX_SYSTOLIC = 260;    // mmHg (upper number)
-    public static final int MIN_DIASTOLIC = 30, MAX_DIASTOLIC = 160;   // mmHg (lower number)
-    public static final int MIN_HEART_RATE = 20, MAX_HEART_RATE = 250; // beats per minute
-    public static final double MIN_TEMPERATURE = 30.0, MAX_TEMPERATURE = 45.0; // degrees Celsius
-    public static final int MIN_OXYGEN = 50, MAX_OXYGEN = 100;         // SpO2 percent
+    public static final int MIN_SYSTOLIC = 50,  MAX_SYSTOLIC = 260;
+    public static final int MIN_DIASTOLIC = 30, MAX_DIASTOLIC = 160;
+    public static final int MIN_HEART_RATE = 20, MAX_HEART_RATE = 250;
+    public static final double MIN_TEMPERATURE = 30.0, MAX_TEMPERATURE = 45.0;
+    public static final int MIN_OXYGEN = 50, MAX_OXYGEN = 100;
 
     private final int systolic;
     private final int diastolic;

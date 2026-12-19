@@ -4,7 +4,7 @@ import exceptions.ValidationException;
 
 public final class ClinicalValidation {
 
-    private ClinicalValidation() { }   // only static helpers, never instantiated
+    private ClinicalValidation() { }
 
     private static String clean(String text) {
         return text == null ? "" : text.trim().replaceAll("[ \\t]+", " ");

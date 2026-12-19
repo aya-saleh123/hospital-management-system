@@ -17,7 +17,7 @@ public abstract class MedicalTest implements Serializable {
     private final LocalDateTime requestedAt = LocalDateTime.now();
 
     protected MedicalTest(String testId, String name) {
-        this.testId = Validations.validateId(testId);              // reuse the team's ID check
+        this.testId = Validations.validateId(testId);
         this.name = ClinicalValidation.requireText(name, "Test name", MAX_NAME);
     }
 

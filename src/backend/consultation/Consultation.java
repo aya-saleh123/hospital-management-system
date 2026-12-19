@@ -117,7 +117,7 @@ public class Consultation extends Entity {
     }
 
     private void changeStatus(ConsultationStatus next) {
-        if (!status.canMoveTo(next)) {   // the rule lives in the enum
+        if (!status.canMoveTo(next)) {
             throw new InvalidOperationException("A " + status + " consultation cannot become " + next + ".");
         }
         status = next;

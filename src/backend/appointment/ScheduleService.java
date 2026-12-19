@@ -1,5 +1,4 @@
 package backend.appointment;
-
 import backend.hospital.Doctor;
 import backend.hospital.Role;
 import backend.services.Access;
@@ -12,7 +11,6 @@ import exceptions.PersistenceException;
 import exceptions.ValidationException;
 import filehandling.FileAppointmentRepository;
 import filehandling.FileScheduleRepository;
-
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDateTime;
@@ -23,11 +21,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
-/**
- * Working hours of doctors. A doctor can have several ACTIVE windows on one day (for example a
- * morning clinic 09:00-13:00 and an evening clinic 17:00-21:00) as long as they do not overlap.
- * Hours cannot be changed in a way that leaves an already booked appointment outside of them.
- */
 public class ScheduleService {
 
     private final FileScheduleRepository repo;
@@ -42,7 +35,7 @@ public class ScheduleService {
         this(repo, doctors, appointments, access, notifier, Clock.systemDefaultZone());
     }
 
-    /** The clock can be replaced so tests can control "now". */
+
     public ScheduleService(FileScheduleRepository repo, DoctorService doctors,
                            FileAppointmentRepository appointments, Access access, ChangeNotifier notifier,
                            Clock clock) {
@@ -111,7 +104,6 @@ public class ScheduleService {
         save(schedule);
     }
 
-    /** Removes the window completely. */
     public synchronized void delete(String scheduleId) throws PersistenceException {
         WorkingSchedule existing = get(scheduleId);
         requireScheduleOwnerOrAdmin(existing.getDoctorId());
@@ -128,7 +120,6 @@ public class ScheduleService {
                 .orElseThrow(() -> new NotFoundException("Working schedule not found."));
     }
 
-    /** All schedules of a doctor (active and inactive), ordered by day then start time. */
     public List<WorkingSchedule> getForDoctor(String doctorId) {
         access.requireLogin();
         return repo.findByDoctor(doctorId).stream()
@@ -137,7 +128,6 @@ public class ScheduleService {
                 .toList();
     }
 
-    /** The doctor's active windows for that weekday, earliest first (empty = does not work that day). */
     public List<WorkingSchedule> findActive(String doctorId, DayOfWeek day) {
         access.requireLogin();
         return repo.findByDoctor(doctorId).stream()
@@ -178,11 +168,6 @@ public class ScheduleService {
                 });
     }
 
-    /**
-     * Refuses a change of hours that would orphan a future BOOKED appointment. Only appointments that
-     * fit BEFORE the change are considered, so an old irregular booking never blocks every edit.
-     * replacement is null when the window is being removed.
-     */
     private void checkBookingsStillFit(WorkingSchedule current, WorkingSchedule replacement) {
         int minutes = doctors.get(current.getDoctorId()).getAppointmentMinutes();
         List<WorkingSchedule> before = findActive(current.getDoctorId(), current.getDay());
