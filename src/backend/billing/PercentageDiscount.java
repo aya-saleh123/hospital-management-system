@@ -3,7 +3,7 @@ import backend.consultation.ClinicalValidation;
 
 import java.util.Locale;
 
-/** A percentage off the subtotal, e.g. 10 means 10%. */
+
 public class PercentageDiscount implements DiscountStrategy {
     private static final long serialVersionUID = 1L;
 
@@ -15,7 +15,7 @@ public class PercentageDiscount implements DiscountStrategy {
 
     @Override
     public double discountFor(double subtotal) {
-        return Math.round(subtotal * percent) / 100.0;      // rounded to cents
+        return Math.round(subtotal * percent) / 100.0;
     }
 
     @Override

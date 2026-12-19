@@ -1,6 +1,5 @@
 package backend.billing;
 
-/** Some amount paid, a balance remains. */
 public class PartiallyPaidState extends InvoiceState {
     private static final long serialVersionUID = 1L;
 

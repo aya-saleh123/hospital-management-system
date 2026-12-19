@@ -1,5 +1,4 @@
 package backend.billing;
-
 import backend.consultation.Consultation;
 import backend.consultation.ConsultationStatus;
 import backend.consultation.MedicalTest;
@@ -27,17 +26,7 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-/**
- * Invoices and payments (the Billing screen). The accountant generates an invoice for a
- * completed consultation, can add extra services or a discount while nothing is paid, and records
- * payments. It reuses the other modules instead of repeating them:
- *   FileConsultationRepository -> the visit and its tests (prices come from the tests themselves)
- *   DoctorService              -> the doctor's consultation fee
- *   PrescriptionService        -> has the pharmacy handled the prescription?
- *   DispensingFacade           -> what the pharmacy really handed over, at the price of that day
- *   InventoryService           -> the medication name for the invoice line
- * Same style as the other services: role check, check the input, change, save, announce.
- */
+
 public class BillingService {
     private final FileInvoiceRepository invoices;
     private final FileConsultationRepository consultations;
@@ -62,12 +51,6 @@ public class BillingService {
         this.notifier = notifier;
     }
 
-    // ---------------- generate + edit (accountant) ----------------
-
-    /**
-     * Builds the invoice of a completed consultation:
-     * consultation fee + every test that was not cancelled + every medication the pharmacy handed over.
-     */
     public synchronized Invoice generateForConsultation(String consultationId) throws PersistenceException {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
 
@@ -91,7 +74,6 @@ public class BillingService {
         return save(invoice);
     }
 
-    /** An additional service (extra procedure, report ...). Only while nothing has been paid. */
     public synchronized Invoice addService(String invoiceId, String description, int quantity, double unitPrice)
             throws PersistenceException {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
@@ -100,7 +82,6 @@ public class BillingService {
         return save(invoice);
     }
 
-    /** The screen passes new NoDiscount(), new FixedDiscount(50) or new PercentageDiscount(10). */
     public synchronized Invoice applyDiscount(String invoiceId, DiscountStrategy discount)
             throws PersistenceException {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
@@ -118,9 +99,7 @@ public class BillingService {
         return save(invoice);
     }
 
-    // ---------------- reading ----------------
 
-    /** A completed visit without an invoice. waitingForPharmacy = the prescription must be handled first. */
     public record Billable(Consultation consultation, boolean waitingForPharmacy) { }
 
     public List<Billable> getBillable() {
@@ -132,7 +111,7 @@ public class BillingService {
                 .toList();
     }
 
-    /** Invoices created between the dates (both included), newest first. doctorId null = every doctor. */
+
     public List<Invoice> findInvoices(LocalDate from, LocalDate to, String doctorId) {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
         if (to.isBefore(from)) {
@@ -148,7 +127,7 @@ public class BillingService {
                 .toList();
     }
 
-    /** Money received on each day of the period (days without payments are 0). doctorId null = every doctor. */
+
     public SortedMap<LocalDate, Double> getRevenueByDay(LocalDate from, LocalDate to, String doctorId) {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
         if (to.isBefore(from)) {
@@ -178,7 +157,6 @@ public class BillingService {
         return find(invoiceId);
     }
 
-    /** A patient's invoices, newest first (the "invoices" tab of the patient file). */
     public List<Invoice> getByPatient(String patientId) {
         access.requireLogin();
         return invoices.findByPatient(patientId).stream()
@@ -186,7 +164,6 @@ public class BillingService {
                 .toList();
     }
 
-    /** Invoices that still have a balance, oldest first. */
     public List<Invoice> getUnpaid() {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
         return invoices.findUnpaid().stream()
@@ -194,12 +171,11 @@ public class BillingService {
                 .toList();
     }
 
-    /** Total still owed on all unpaid invoices. */
     public double getOutstandingTotal() {
         return round(getUnpaid().stream().mapToDouble(Invoice::getRemaining).sum());
     }
 
-    /** Money received on that day (dashboard "Revenue Today"). */
+
     public double getRevenueOn(LocalDate date) {
         access.requireRole(Role.ACCOUNTANT, Role.ADMINISTRATOR);
         return round(invoices.findAll().stream()
@@ -209,14 +185,12 @@ public class BillingService {
                 .sum());
     }
 
-    // ---------------- helpers ----------------
 
     private void addConsultationFee(Invoice invoice, Consultation consultation) {
         Doctor doctor = doctors.get(consultation.getDoctorId());
         invoice.addItem(new InvoiceItem("Consultation fee", 1, doctor.getConsultationFee()));
     }
 
-    /** Each test brings its own price; cancelled tests are not charged. */
     private void addTests(Invoice invoice, Consultation consultation) {
         for (MedicalTest test : consultation.getTests()) {
             if (test.getStatus() != TestStatus.CANCELLED) {
@@ -225,7 +199,6 @@ public class BillingService {
         }
     }
 
-    /** Only what was really handed over is charged: partial and rejected lines are billed correctly. */
     private void addMedication(Invoice invoice, Consultation consultation) {
         if (consultation.getPrescriptionId() == null) {
             return;

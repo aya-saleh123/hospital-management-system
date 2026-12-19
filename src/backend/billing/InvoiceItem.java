@@ -1,10 +1,7 @@
 package backend.billing;
-
 import backend.consultation.ClinicalValidation;
-
 import java.io.Serializable;
 
-/** One line of an invoice: description, quantity and unit price (a row of the "Invoice Items" table). */
 public class InvoiceItem implements Serializable {
     private static final long serialVersionUID = 1L;
 
@@ -18,7 +15,7 @@ public class InvoiceItem implements Serializable {
         this.unitPrice = ClinicalValidation.requireInRange(unitPrice, "Unit price", 0, 99999.99);
     }
 
-    /** quantity x unit price, rounded to cents. */
+
     public double getAmount() { return Math.round(quantity * unitPrice * 100) / 100.0; }
 
     public String getDescription() { return description; }

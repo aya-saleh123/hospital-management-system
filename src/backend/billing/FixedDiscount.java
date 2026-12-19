@@ -3,7 +3,7 @@ import backend.consultation.ClinicalValidation;
 
 import java.util.Locale;
 
-/** A fixed amount off, e.g. EGP 50. */
+
 public class FixedDiscount implements DiscountStrategy {
     private static final long serialVersionUID = 1L;
 

@@ -1,13 +1,11 @@
 package backend.billing;
-
 import backend.consultation.ClinicalValidation;
 import backend.hospital.Validations;
 import exceptions.ValidationException;
-
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/** One payment received on an invoice (a line of the "Payment History"). */
+
 public class Payment implements Serializable {
     private static final long serialVersionUID = 1L;
 
