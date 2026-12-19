@@ -13,7 +13,6 @@ public class QueueEntry extends Entity {
 
     public static final String ID_PREFIX = "QUE";
 
-    /** After this many unanswered calls a patient can no longer be put back in the queue. */
     public static final int MAX_MISSED_CALLS = 2;
 
     private final String appointmentId;
@@ -24,8 +23,8 @@ public class QueueEntry extends Entity {
 
     private int priority;
     private QueueStatus status;
-    private LocalDateTime queuedAt;     // when the patient (re)joined the waiting line
-    private LocalDateTime calledAt;     // when the patient was last called, null if not called
+    private LocalDateTime queuedAt;
+    private LocalDateTime calledAt;
     private int missedCalls;
 
     public QueueEntry(
@@ -61,7 +60,7 @@ public class QueueEntry extends Entity {
             throw new ValidationException("Token number must be positive.");
         }
 
-        QueuePriority.fromLevel(priority);   // throws if the priority is not 0, 1 or 2
+        QueuePriority.fromLevel(priority);
 
         this.appointmentId = appointmentId;
         this.patientId = patientId;
@@ -89,7 +88,6 @@ public class QueueEntry extends Entity {
         return tokenNumber;
     }
 
-    /** Text shown to the patient, e.g. A-014. */
     public String getTokenLabel() {
         return String.format("A-%03d", tokenNumber);
     }
@@ -122,7 +120,6 @@ public class QueueEntry extends Entity {
         return status;
     }
 
-    /** Minutes the patient waited (still waiting: until now, called: until the call, otherwise 0). */
     public long getWaitMinutes(LocalDateTime now) {
         if (status == QueueStatus.WAITING) {
             return Math.max(0, Duration.between(checkInTime, now).toMinutes());
@@ -191,7 +188,6 @@ public class QueueEntry extends Entity {
         missedCalls++;
     }
 
-    /** A patient who did not answer goes back to the END of their priority group. */
     public void requeue(LocalDateTime now) {
         if (status != QueueStatus.NO_RESPONSE) {
             throw new InvalidOperationException(

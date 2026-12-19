@@ -21,20 +21,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-/**
- * Today's patient queue.
- *
- * Rules:
- *  - a patient joins the queue by being checked in (the appointment becomes CHECKED_IN)
- *  - tokens are numbered 1, 2, 3 ... for the whole hospital and start again every day
- *  - the next patient is the one with the highest priority; same priority = first come, first served
- *  - a doctor serves one patient at a time
- *  - a patient who does not answer can be put back (up to QueueEntry.MAX_MISSED_CALLS calls) or skipped
- *
- * Every change is made on a COPY of the entry (see EntityCopier). When a change also needs the
- * appointment to change, the queue is saved first and, if the appointment step fails, the queue
- * is put back, so the two never disagree.
- */
 public class QueueService {
 
     private final FileQueueRepository queueRepository;
@@ -52,7 +38,6 @@ public class QueueService {
         this(queueRepository, appointments, access, notifier, Clock.systemDefaultZone());
     }
 
-    /** The clock can be replaced so tests can control "now". */
     public QueueService(
             FileQueueRepository queueRepository,
             AppointmentService appointments,
@@ -67,12 +52,11 @@ public class QueueService {
         this.clock = clock;
     }
 
-    /** A step on the appointment that happens after the queue entry was saved. */
     private interface AppointmentStep {
         void run(String appointmentId) throws PersistenceException;
     }
 
-    // PATIENT CHECK-IN AND QUEUE REGISTRATION
+
 
     public synchronized QueueEntry checkIn(
             String appointmentId,
@@ -89,7 +73,6 @@ public class QueueService {
             );
         }
 
-        // Must be BOOKED and scheduled for today, otherwise NotFound / InvalidOperation is thrown here.
         Appointment appointment = appointments.requireCanCheckIn(appointmentId);
 
         QueueEntry entry = new QueueEntry(
@@ -116,7 +99,6 @@ public class QueueService {
         return entry;
     }
 
-    // CALL NEXT PATIENT
 
     public synchronized QueueEntry callNext(String doctorId)
             throws PersistenceException {
@@ -124,13 +106,11 @@ public class QueueService {
         access.requireRole(Role.DOCTOR, Role.ADMINISTRATOR);
         doctorId = enforceDoctorScope(doctorId);
 
-        // A visit that already ended must not keep blocking the queue.
         for (QueueEntry entry : todayEntriesOf(doctorId)) {
             syncWithAppointment(entry.getAppointmentId());
         }
         List<QueueEntry> today = todayEntriesOf(doctorId);
 
-        // A doctor serves one patient at a time.
         boolean busy = today.stream().anyMatch(q ->
                 q.getStatus() == QueueStatus.CALLED || q.getStatus() == QueueStatus.IN_CONSULTATION);
 
@@ -151,9 +131,6 @@ public class QueueService {
         return update(next.getId(), entry -> entry.call(now));
     }
 
-    // CONSULTATION
-
-    /** CALLED -> IN_CONSULTATION, and the appointment becomes IN_PROGRESS. */
     public synchronized QueueEntry startConsultation(String queueEntryId)
             throws PersistenceException {
 
@@ -166,7 +143,6 @@ public class QueueService {
         );
     }
 
-    /** IN_CONSULTATION -> COMPLETED, and the appointment becomes COMPLETED. */
     public synchronized QueueEntry completePatient(String queueEntryId)
             throws PersistenceException {
 
@@ -179,11 +155,6 @@ public class QueueService {
         );
     }
 
-    /**
-     * Moves the queue entry to match its appointment after the consultation module changed it:
-     * appointment IN_PROGRESS -> IN_CONSULTATION, appointment COMPLETED -> COMPLETED.
-     * Does nothing when the entry already matches, so it is safe to call again after a failure.
-     */
     public synchronized void syncWithAppointment(String appointmentId) throws PersistenceException {
         access.requireRole(Role.DOCTOR, Role.ADMINISTRATOR);
 
@@ -204,19 +175,15 @@ public class QueueService {
         }
     }
 
-    // PATIENT DID NOT RESPOND
 
     public synchronized QueueEntry markNoResponse(String queueEntryId)
             throws PersistenceException {
 
         access.requireRole(Role.DOCTOR, Role.RECEPTIONIST,
                 Role.ADMINISTRATOR);
-
-        // The appointment stays CHECKED_IN; it is not automatically a no-show.
         return update(queueEntryId, QueueEntry::markNoResponse);
     }
 
-    /** Puts a patient who did not respond back at the end of their priority group. */
     public synchronized QueueEntry requeue(String queueEntryId)
             throws PersistenceException {
 
@@ -228,7 +195,6 @@ public class QueueService {
         return update(queueEntryId, entry -> entry.requeue(now));
     }
 
-    // SKIP A PATIENT
 
     public synchronized QueueEntry skipPatient(String queueEntryId)
             throws PersistenceException {
@@ -239,7 +205,6 @@ public class QueueService {
         return update(queueEntryId, QueueEntry::skip);
     }
 
-    // CHANGE PRIORITY
 
     public synchronized QueueEntry changePriority(
             String queueEntryId,
@@ -253,9 +218,8 @@ public class QueueService {
         return update(queueEntryId, entry -> entry.setPriority(level.getLevel()));
     }
 
-    // VIEW QUEUE (today only)
 
-    /** Everyone who checked in today, in token order. */
+
     public List<QueueEntry> getTodayQueue() {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
         String ownDoctorId = access.getUser().getRole() == Role.DOCTOR ? enforceDoctorScope(null) : null;
@@ -267,7 +231,7 @@ public class QueueService {
                 .toList();
     }
 
-    /** Today's entries of one doctor (all statuses), in token order. */
+
     public List<QueueEntry> getDoctorQueue(String doctorId) {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
         if (access.getUser().getRole() == Role.DOCTOR) {
@@ -282,7 +246,6 @@ public class QueueService {
                 .toList();
     }
 
-    /** Patients still waiting for this doctor, in the order they will be called. */
     public List<QueueEntry> getWaitingPatients(String doctorId) {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
         if (access.getUser().getRole() == Role.DOCTOR) {
@@ -298,7 +261,6 @@ public class QueueService {
                 .toList();
     }
 
-    /** 1 = will be called next. Only for waiting patients. */
     public int getPosition(String queueEntryId) {
         QueueEntry entry = getEntry(queueEntryId);
 
@@ -316,7 +278,6 @@ public class QueueService {
         throw new NotFoundException("Queue entry is not in today's queue.");
     }
 
-    /** Card numbers for one doctor, or for the whole hospital when doctorId is null. */
     public QueueSummary getSummary(String doctorId) {
         access.requireRole(Role.ADMINISTRATOR, Role.RECEPTIONIST, Role.DOCTOR);
         if (access.getUser().getRole() == Role.DOCTOR) doctorId = enforceDoctorScope(doctorId);
@@ -329,7 +290,6 @@ public class QueueService {
         long inConsultation = entries.stream().filter(q -> q.getStatus() == QueueStatus.IN_CONSULTATION).count();
         long completed = entries.stream().filter(q -> q.getStatus() == QueueStatus.COMPLETED).count();
 
-        // Average wait of everyone who has already been called today.
         double averageSeconds = entries.stream()
                 .filter(q -> q.getCalledAt() != null)
                 .mapToLong(q -> Duration.between(q.getCheckInTime(), q.getCalledAt()).toSeconds())
@@ -366,9 +326,8 @@ public class QueueService {
                 .findFirst();
     }
 
-    // INTERNAL HELPERS
 
-    /** Copy -> change -> save -> announce. If anything fails, the stored entry stays untouched. */
+
     private QueueEntry update(String queueEntryId, Consumer<QueueEntry> change)
             throws PersistenceException {
 
@@ -382,7 +341,6 @@ public class QueueService {
         return updated;
     }
 
-    /** Same as update, but the appointment is changed too; if that fails the queue entry is put back. */
     private QueueEntry updateWithAppointment(
             String queueEntryId,
             Consumer<QueueEntry> change,
@@ -408,7 +366,6 @@ public class QueueService {
         return updated;
     }
 
-    /** Undo: put the untouched original back. A failure here is attached to the real cause. */
     private void restore(QueueEntry original, Exception cause) {
         try {
             queueRepository.save(original);
@@ -417,7 +374,6 @@ public class QueueService {
         }
     }
 
-    /** Undo: remove an entry that was saved but whose appointment step failed. */
     private void discard(QueueEntry entry, Exception cause) {
         try {
             queueRepository.delete(entry.getId());
@@ -426,7 +382,7 @@ public class QueueService {
         }
     }
 
-    /** A doctor is limited to their own queue; an administrator must say which doctor is meant. */
+
     private String enforceDoctorScope(String requestedDoctorId) {
         if (access.getUser().getRole() == Role.ADMINISTRATOR) {
             if (requestedDoctorId == null) throw new ValidationException("Choose a doctor.");
@@ -449,7 +405,6 @@ public class QueueService {
         return entry.getCheckInTime().toLocalDate().equals(today());
     }
 
-    /** Next token of the day: 1 for the first patient, then 2, 3 ... */
     private int nextTokenNumber() {
         return queueRepository.findAll()
                 .stream()
@@ -459,7 +414,7 @@ public class QueueService {
                 .orElse(0) + 1;
     }
 
-    /** Call order: highest priority first, then who joined the line first, then lowest token. */
+
     private Comparator<QueueEntry> queueOrder() {
         return Comparator
                 .comparingInt(QueueEntry::getPriority)
